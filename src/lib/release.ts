@@ -28,7 +28,7 @@ export const release = {
     // ADR-0043 IN8: the script's SHA-256 is also published here, a copy independent of the package server. It MUST
     // change with every new render of the script (`just render-install` in grassfield: the template, repository.conf
     // and VERSION are its inputs); check it against the live .sha256 above before each release of this site.
-    sha256: "36744fade373a9e284b73d5e11608847567dc328896b6e8da12ba06f7cd60625",
+    sha256: "eda7ef2123b3b6fa27b832c3b1471d655c4c5de6477953d7044b745fc4095131",
     // ADR-0043 IN3 (owner decision): both forms, unranked, the one-liner first and the download-check-run form below it;
     // the page says what each protects against.
     oneLine: `curl -fsSL ${script} | bash`,
