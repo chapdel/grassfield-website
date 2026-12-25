@@ -3,16 +3,14 @@
 | Path | Source | Licence |
 |---|---|---|
 | `src/fonts/inter-latin-opsz-normal.woff2` | Inter, The Inter Project Authors, via `@fontsource-variable/inter` 5.3.0 | SIL OFL 1.1 (`src/fonts/OFL.txt`) |
-| `src/fonts/fraunces-latin-opsz-normal.woff2`, `src/fonts/fraunces-latin-opsz-italic.woff2` | Fraunces, The Fraunces Project Authors, via `@fontsource-variable/fraunces` 5.3.0 | SIL OFL 1.1 (`src/fonts/OFL-Fraunces.txt`) |
+| `src/fonts/fraunces-latin-500.woff2` | Fraunces, The Fraunces Project Authors, via `@fontsource-variable/fraunces` 5.3.0. Modified: one instance of the variable font (weight 500, SOFT 50, WONK 0, the optical size axis kept), made with fontTools | SIL OFL 1.1 (`src/fonts/OFL-Fraunces.txt`) |
 | `public/icons/apps/*.svg` | Grassfield app icons (`grassfield/branding/icons/apps`) | CC-BY-SA-4.0 |
-| `public/icons/symbolic/*.svg` except `grassfield-logo.svg` and `grassfield-logo-full.svg` | Grassfield symbolic icons (`grassfield/branding/icons/symbolic`) | CC-BY-SA-4.0 |
-| `public/icons/symbolic/grassfield-logo.svg`, `public/icons/symbolic/grassfield-logo-full.svg`, `src/app/icon.svg` | The Grassfield mark ("Deux reliefs", 2026-10-31), from `grassfield/branding/icons/symbolic` by `scripts/brand.mjs` | All rights reserved, the owner's mark |
-| `src/components/Wallpaper.tsx` (the drawing) | Grassfield wallpaper, same procedure as `grassfield/ui/Grassfield/Ui/GrassfieldArtwork.qml` | CC-BY-SA-4.0 |
-| `public/shots/*` (AVIF, WebP, WebM, MP4) | Captures of the Grassfield development instance, demo data, produced by `scripts/shots.mjs` from a capture set (the current set: `grassfield/docs/audits/final-1.0/screenshots/scenarios`) | Grassfield project (see note) |
+| `public/sounds/*.mp3` | Grassfield alert sounds (`grassfield/branding/sounds`), encoded by `scripts/sounds.mjs` | MIT |
+| `src/app/icon.svg`, `markPath` in `src/lib/product.ts` | The Grassfield mark, from `grassfield/branding` by `scripts/brand.mjs` | All rights reserved, the owner's mark |
+| `src/draw/art.ts` (the drawing) | Grassfield's drawn wallpaper, same procedure as `grassfield/ui/Grassfield/Ui/GrassfieldArtwork.qml` | CC-BY-SA-4.0 |
 | `public/og.png` | Rendered from this site by `scripts/og.mjs` | Grassfield project |
 
 The licence of this repository's own code is not decided yet (owner decision).
 
-**Captures and third-party names.** The captures show the Grassfield session with demonstration data (files, people,
-notifications and versions are made up). They also show third-party application icons and names (for example in the
-Dock, the Apps view, Files and Search). This needs the legal review before the public launch.
+The desktops on this site are drawn, not captured: their files, people and notifications are made up, and no third-party
+application is shown.
