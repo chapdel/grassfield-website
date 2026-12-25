@@ -1,5 +1,5 @@
-// Brings the product's identity into the site: the mark, the symbolic and app icons the site uses, the favicon and the
-// product palette (--gf-* in src/app/globals.css) from a Grassfield checkout.
+// Brings the product's identity into the site from a Grassfield checkout: the app icons, the favicon, the palette (the
+// custom properties between the "palette" marks of src/app/globals.css) and the wallpaper's phases (src/lib/product.ts).
 //   node scripts/brand.mjs <grassfield-dir>           copy and rewrite
 //   node scripts/brand.mjs <grassfield-dir> --check   change nothing, exit 1 if the site differs from the product
 import { readFile, writeFile, readdir } from "node:fs/promises";
@@ -15,66 +15,72 @@ const check = flag === "--check";
 const site = join(import.meta.dirname, "..");
 const drift = [];
 
-async function sync(from, to, transform = (s) => s) {
-  const want = transform(await readFile(from, "utf8"));
+async function put(to, want) {
   const have = existsSync(to) ? await readFile(to, "utf8") : null;
   if (have === want) return;
   drift.push(to.slice(site.length + 1));
   if (!check) await writeFile(to, want);
 }
 
-// Icons: every file the site already carries, from the same place in the product, plus the full mark for large uses
-// (the product's grassfield-logo.svg is a 16-24 px optical version, grassfield-logo-full.svg the drawing).
-for (const kind of ["symbolic", "apps"]) {
-  const names = new Set(await readdir(join(site, "public/icons", kind)));
-  if (kind === "symbolic") names.add("grassfield-logo-full.svg");
-  for (const name of names) {
-    const from = join(dir, "branding/icons", kind, name);
-    if (!existsSync(from)) {
-      console.error(`not in the product: branding/icons/${kind}/${name}`);
-      process.exitCode = 1;
-      continue;
-    }
-    await sync(from, join(site, "public/icons", kind, name));
-  }
-}
-// The favicon: the small mark in the green of Grassfield's app icons (#26763F, branding/icons/apps).
-await sync(join(dir, "branding/icons/symbolic/grassfield-logo.svg"), join(site, "src/app/icon.svg"), (s) => s.replace(/fill="#000(000)?"/g, 'fill="#26763F"'));
-
-// The product palette: the renders show the product in its dark appearance.
 const tokens = JSON.parse(await readFile(join(dir, "ui/tokens/tokens.json"), "utf8"));
 const token = (path) => {
-  const v = path.split(".").reduce((o, k) => o?.[k], tokens);
-  const value = v && typeof v === "object" ? v.value : v;
-  if (typeof value !== "string") throw new Error(`no token ${path}`);
-  return value.toLowerCase();
+  const v = path.split(".").reduce((o, k) => o?.[k], tokens)?.value;
+  if (v === undefined) throw new Error(`no token ${path}`);
+  return v;
 };
-const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ");
+
+// Icons: every app the product ships.
+const icons = join(dir, "branding/icons/apps");
+for (const name of await readdir(icons)) await put(join(site, "public/icons/apps", name), await readFile(join(icons, name), "utf8"));
+// The favicon: the small mark in the brand's green.
+const logo = await readFile(join(dir, "branding/icons/symbolic/grassfield-logo.svg"), "utf8");
+await put(join(site, "src/app/icon.svg"), logo.replace(/fill="#000(000)?"/g, `fill="${token("color.brand.green")}"`));
+
+// The palette of docs/design-system.md section 2.1. One palette in both themes: the plateaus are the brand.
 const palette = {
-  "--gf-text": token("color.dark.text"),
-  "--gf-text-2": token("color.dark.textSecondary"),
-  "--gf-tint": `rgb(${channels(token("color.dark.materialTint"))} / 0.72)`,
-  "--gf-tint-rgb": channels(token("color.dark.materialTint")),
-  "--gf-light-tint-rgb": channels(token("color.light.materialTint")),
-  "--gf-light-text": token("color.light.text"),
-  "--gf-light-text-2": token("color.light.textSecondary"),
-  "--gf-window": token("color.dark.windowBackground"),
-  "--gf-sidebar": token("color.dark.sidebarFill"),
-  "--gf-close": token("window.closeColor"),
-  "--gf-min": token("window.minimizeColor"),
-  "--gf-zoom": token("window.zoomColor"),
-  "--gf-green": token("color.dark.accent"),
-  "--gf-green-ink": token("color.dark.accentText"),
+  green: "color.brand.green",
+  light: "color.brand.light",
+  ink: "color.brand.ink",
+  forest: "color.brand.forest",
+  surface: "color.brand.surface",
+  terre: "color.brand.terre",
+  gold: "color.brand.gold",
+  lichen: "color.brand.lichen",
+  lake: "color.brand.lake",
+  window: "color.light.windowBackground",
+  sidebar: "color.light.sidebarFill",
+  group: "color.light.groupFill",
+  text: "color.light.text",
+  mist: "color.light.materialTint",
 };
 const cssPath = join(site, "src/app/globals.css");
-await sync(cssPath, cssPath, (css) => {
-  for (const [name, value] of Object.entries(palette)) {
-    const re = new RegExp(`(${name}:\\s*)([^;]+);`);
-    if (!re.test(css)) throw new Error(`${name} is not in globals.css`);
-    css = css.replace(re, `$1${value};`);
-  }
-  return css;
-});
+const css = await readFile(cssPath, "utf8");
+const block = /(\/\* palette \*\/)[\s\S]*?(\/\* end palette \*\/)/;
+if (!block.test(css)) throw new Error("no palette marks in globals.css");
+await put(cssPath, css.replace(block, (_, a, b) => `${a}\n${Object.entries(palette).map(([k, p]) => `  --${k}: ${token(p)};`).join("\n")}\n  ${b}`));
+
+// The wallpaper's four phases, light set, and the mark's outline.
+const phase = (name) => {
+  const p = `artwork.grassfield${name}Light`;
+  return { sky: token(`${p}Sky`), sun: token(`${p}Sun`), at: token(`${p}SunAt`), hills: token(`${p}Hills`) };
+};
+const phases = Object.fromEntries(["Dawn", "Day", "Evening", "Night"].map((n) => [n.toLowerCase(), phase(n)]));
+const full = await readFile(join(dir, "branding/icons/symbolic/grassfield-logo-full.svg"), "utf8");
+const mark = /<path[^>]*\sd="([^"]+)"/.exec(full)?.[1];
+if (!mark) throw new Error("no path in grassfield-logo-full.svg");
+await put(
+  join(site, "src/lib/product.ts"),
+  `// Written by scripts/brand.mjs from the product's tokens and branding. Do not edit by hand.
+export type Phase = ${Object.keys(phases).map((k) => `"${k}"`).join(" | ")};
+
+/** The Grassfield wallpaper through the day (tokens artwork.grassfield*Light*). */
+export const phases: Record<Phase, { sky: string[]; sun: string; at: number[]; hills: string[] }> = ${JSON.stringify(phases, null, 2)};
+
+/** The mark, "Deux reliefs" (branding/icons/symbolic/grassfield-logo-full.svg). */
+export const markPath =
+  "${mark}";
+`,
+);
 
 if (drift.length === 0) console.log("the site matches the product");
 else console.log(`${check ? "differs from the product" : "updated"}: ${drift.join(", ")}`);
