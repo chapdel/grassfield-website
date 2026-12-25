@@ -56,7 +56,6 @@ whole page is always visible and one click away. The last one is always Install.
 - [ ] Licence of this repository's code (owner).
 - [ ] Try the site in Safari and Firefox, and with a screen reader: it has only been tested in Chromium.
 - [ ] Confirm "No external audit" on the Security page (owner).
-- [ ] Update Next.js: 16.4.2 has moderate advisories, fixed in 16.5.3, that do not reach a static export.
 - [ ] Decide whether to add real captures. `scripts/shots.mjs` prepares a set (AVIF and WebP, see its header), but no page
   shows any today: the former ones showed the design before ADR-0068.
 
