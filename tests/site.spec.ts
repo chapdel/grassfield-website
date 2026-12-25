@@ -1,34 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fr from "../src/i18n/fr";
 import en from "../src/i18n/en";
 import { published } from "../src/lib/published";
-
-const dicts = { fr, en };
-const langs = ["fr", "en"] as const;
-const paths = ["", "desktop/", "apps/", "security/", "os/", "faq/", "download/", "legal/"];
-const phone = (page: Page) => page.viewportSize()!.width <= 900;
-
-function collectErrors(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  page.on("requestfailed", (r) => errors.push(`request failed: ${r.url()}`));
-  return errors;
-}
-
-async function scrollThrough(page: Page) {
-  await page.evaluate(async () => {
-    for (let y = 0; y < document.body.scrollHeight; y += 600) {
-      window.scrollTo({ top: y, behavior: "instant" });
-      await new Promise((r) => setTimeout(r, 25));
-    }
-  });
-}
-
-/** The page's scenes run: the reading line has its first value. */
-const alive = (page: Page) => page.waitForFunction(() => !!document.querySelector<HTMLElement>("header.band")?.style.getPropertyValue("--p"));
-const jump = (page: Page, id: string) => page.evaluate((i) => document.getElementById(i)!.scrollIntoView({ behavior: "instant" }), id);
+import { alive, collectErrors, dicts, jump, langs, paths, phone, scrollThrough } from "./helpers";
 
 for (const lang of langs) {
   for (const path of paths) {
@@ -175,28 +150,6 @@ test("each sound plays from this site and draws its relief", async ({ page }) =>
   await expect(page.locator("#relief path")).toHaveAttribute("d", /^M0 100Q/);
 });
 
-test("reduced motion: the camera cuts between its views instead of flying", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/fr/");
-  await alive(page);
-  await jump(page, "form");
-  await expect(page.locator(".cue.on")).toHaveCount(1);
-  // a cut, or a fade of at most 100 ms
-  const longest = await page.evaluate(() => Math.max(0, ...document.getAnimations().map((a) => Number(a.effect?.getTiming().duration ?? 0))));
-  expect(longest).toBeLessThanOrEqual(100);
-});
-
-test.describe("without JavaScript", () => {
-  test.use({ javaScriptEnabled: false });
-  test("every word of the home page is there, and the pages are linked", async ({ page }) => {
-    await page.goto("/fr/");
-    for (const [title] of fr.home.form.cues) await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
-    await expect(page.locator("#install .cmd code")).toBeVisible();
-    await expect(page.locator("#pages a")).toHaveCount(paths.length - 1);
-    await expect(page.locator("#show")).toBeHidden();
-  });
-});
-
 test("answers open, and are described for search engines", async ({ page }) => {
   await page.goto("/fr/faq/");
   const first = page.locator(".qa details").first();
@@ -229,10 +182,10 @@ for (const lang of langs) {
     await expect(release).toContainText(longDate(lang === "fr" ? "fr-FR" : "en-GB"));
     await expect(page.locator("#before")).toContainText("Omarchy 4.6");
     await expect(page.locator("#before")).toContainText("x86_64");
-    for (const pkg of ["grassfield-desktop", "grassfield-compositor", "grassfield-store", "grassfield-login-themes", "grassfield-icons", "grassfield-wallpapers", "grassfield-hold", "grassfield-keyring"]) {
+    for (const pkg of ["grassfield-desktop", "grassfield-compositor", "grassfield-store", "grassfield-login-themes", "grassfield-icons", "grassfield-wallpapers", "grassfield-hold", "grassfield-keyring", "grassfield-sanaga", "grassfield-notes"]) {
       await expect(page.locator("#packages dt code", { hasText: pkg })).toHaveCount(1);
     }
-    for (const option of ["--dry-run", "--session grassfield|omarchy", "--without-login-themes", "--no-snapshot", "--yes", "--uninstall"]) {
+    for (const option of ["--dry-run", "--session grassfield|omarchy", "--without-login-themes", "--no-snapshot", "--channel beta|stable", "--yes", "--uninstall", "--help"]) {
       await expect(page.locator("#during dt code", { hasText: option })).toHaveCount(1);
     }
     await expect(page.locator("#fingerprint")).toContainText("E492 1A38 2C34 9308 BAA5");
@@ -297,4 +250,12 @@ test("no banned product name in the site's text", () => {
   const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:${banned.join("|")})(?![\\p{L}\\p{N}])`, "iu");
   const words = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(words) : v && typeof v === "object" ? Object.values(v).flatMap(words) : []);
   expect([...words(fr), ...words(en)].filter((t) => pattern.test(t) || /(?<!\w)Mac(?!\w)/.test(t))).toEqual([]);
+});
+
+test("claims the product does not keep stay out of the text", () => {
+  // Each was on the site once, and wrong at 1.0.0-rc14: slow motion with Shift (development runs only), "no risk", a choice
+  // at the login screen, Super + Alt + 1 (not reachable on every layout), "every shortcut", Flathub on from the start.
+  const wrong = /dix fois|ten times|sans risque|no risk|à la connexion\.|when you log in\.|Super \+ Alt \+ [1-3]|tous les raccourcis|every (keyboard )?shortcut|dans votre dos|behind your back|environ une minute|about a minute/i;
+  const words = (v: unknown): string[] => (typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(words) : []);
+  expect([...words(fr), ...words(en)].filter((t) => wrong.test(t))).toEqual([]);
 });

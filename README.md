@@ -13,7 +13,7 @@ whole page is always visible and one click away. The last one is always Install.
 
 - The colours are the product's, one palette with no light and dark version. No screenshot, no gradient text, no card.
 - Titles in Fraunces, text in Inter. No Apple name or likeness, no performance figure, no planned feature shown as done.
-- Below 900 px wide or 600 px high, one band shows at a time and a Menu button opens the stack.
+- Below 900 px wide or 640 px high, one band shows at a time and a Menu button opens the stack.
 - The desktops are drawn, and say so. On the home page they can be used: windows move, fold, snap and stack.
 
 ## Commands
@@ -25,7 +25,7 @@ whole page is always visible and one click away. The last one is always Install.
 | `npm run lint` · `npm run typecheck` | ESLint · `tsc` |
 | `npm run build` | static export to `out/`, then a Content Security Policy in each page (`scripts/csp.mjs`) |
 | `node scripts/serve.mjs` | serve `out/` on http://localhost:4321 |
-| `npm test` | Playwright on the built site, desktop and phone: every page in both languages (errors, overflow, axe, headings, target sizes, language link), the scenes, the Menu, reduced motion, no JavaScript, the Install page's facts, no third-party request, the CSP |
+| `npm test` | Playwright on the built site, desktop and phone. `site.spec.ts`: every page in both languages (errors, overflow, axe, headings, target sizes, language link), the scenes, the Menu, the Install page's facts, withdrawn claims, no third-party request, the CSP. `reach.spec.ts`: the keyboard on every page and on the drawn desktop, five small windows, a refused clipboard, Back, reduced motion, no JavaScript, print, forced colours, the 404 page |
 | `npm run check` | all of the above, in order |
 | `node scripts/og.mjs` | re-render `public/og.png` from the built home page |
 | `node scripts/brand.mjs <grassfield-dir> [--check]` | bring the product's mark, app icons, favicon, palette and sky colours into the site; `--check` exits 1 if the site drifted from the product |
@@ -34,14 +34,16 @@ whole page is always visible and one click away. The last one is always Install.
 ## Layout
 
 - `src/app/[lang]/`: home, `desktop/`, `apps/`, `security/`, `os/`, `faq/`, `download/`, `legal/`. `/` picks the visitor's
-  language in the browser.
-- `src/i18n/fr.ts` is the source text; `en.ts` must match its shape (`Dict`). Every claim about the product was checked
-  against its code at 1.0.0-rc14: check it again when you change one.
+  language in the browser. `src/app/global-not-found.tsx` is the page of a wrong address, in both languages.
+- `src/i18n/fr.ts` is the source text; `en.ts` must match its shape (`Dict`). The claims about the product were
+  read against its code, its script and its packages at 1.0.0-rc14, and those about Sanaga and Grassfield Notes against the
+  commits that release installs. None was tried on a machine. Check them again at each release and when you change one.
 - `src/components/Stack.tsx`: the frame of every page (bands, Menu, Install, footer). `Home.tsx` and one component per inner
   page give it their plateaus; `parts.tsx` holds what the inner pages share.
 - `src/draw/`: the desktop's drawings as HTML strings, used by the server and by the scenes. `stills.ts` has the inner pages'.
-- `src/scenes/`: what moves, plain TypeScript run by `StackScene` (every page) and `HomeScenes` (home). Every scene works
-  with the keyboard, has a reduced-motion form, and leaves the words readable without JavaScript.
+- `src/scenes/`: what moves, plain TypeScript run by `StackScene` (every page) and `HomeScenes` (home). Every scene has a
+  reduced-motion form and leaves the words readable without JavaScript. The drawn desktop works with the keyboard too: the
+  arrows move a window from its capsule, which is this site's own way.
 - `src/lib/release.ts`: the Install page's facts (commands, options, SHA-256, key, packages). The version and its date are in
   `published.ts`, which `.github/workflows/release-sync.yml` keeps up to date. The script's SHA-256 is copied by hand: a
   mismatch fails that workflow.
@@ -52,7 +54,9 @@ whole page is always visible and one click away. The last one is always Install.
   `X-Robots-Tag` header in `public/_headers`.
 - [ ] Fill `publisher` in `src/lib/site.ts` (name, status, address, e-mail, host): `/legal/` then shows them.
 - [ ] Licence of this repository's code (owner).
-- [ ] Try the site in Safari and Firefox: it has only been tested in Chromium.
+- [ ] Try the site in Safari and Firefox, and with a screen reader: it has only been tested in Chromium.
+- [ ] Confirm "No external audit" on the Security page (owner).
+- [ ] Update Next.js: 16.4.2 has moderate advisories, fixed in 16.5.3, that do not reach a static export.
 - [ ] Decide whether to add real captures. `scripts/shots.mjs` prepares a set (AVIF and WebP, see its header), but no page
   shows any today: the former ones showed the design before ADR-0068.
 
