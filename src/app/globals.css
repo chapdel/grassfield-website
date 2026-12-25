@@ -81,6 +81,9 @@ svg { flex: none; }
 .band.last:has(a[aria-current="true"]) h2 span { margin-right: 0; }
 .plane { min-height: var(--open); position: relative; z-index: 0; isolation: isolate; scroll-margin-top: calc(var(--a) + var(--H)); overflow: clip; }
 .plane [id] { scroll-margin-top: calc(var(--a) + var(--H) + 8px); }
+/* What the keyboard reaches never stops under the bands. */
+.plane { --below: calc((var(--tall) - var(--ai) - var(--hi)) * var(--k) * 1px); }
+.plane :is(a, button, summary, [tabindex]) { scroll-margin: calc(var(--a) + var(--H) + 12px) 0 calc(var(--below) + 12px); }
 
 /* The site's header is the stack's first field. */
 header.band { display: flex; align-items: center; gap: clamp(14px, 2vw, 30px); padding-inline: var(--pad); font-size: 14px; }
@@ -93,7 +96,7 @@ header.band nav a:hover, header.band nav a[aria-current] { text-decoration: unde
 .pill, .sheet { display: none; }
 
 /* Under the pointer the ground opens: the field and everything beyond it rise. */
-@media (hover: hover) and (min-width: 901px) and (min-height: 601px) {
+@media (hover: hover) and (min-width: 901px) and (min-height: 641px) {
   main .band { transition: transform 0.3s var(--enter) 0.06s; }
   main .band::before { content: ""; position: absolute; inset: 100% 0 auto; height: 72px; background: var(--c); visibility: hidden; transition: visibility 0s 0.36s; }
   .stack:not(.moving) .stuck:hover, .stack:not(.moving) .stuck:has(~ .stuck:hover) { transform: translateY(-64px); }
@@ -124,9 +127,10 @@ header.band nav a:hover, header.band nav a[aria-current] { text-decoration: unde
 
 /* On a phone, or in a short window: one band at the top says where you are, one at the bottom installs, the next plateau
    shows above it, and Menu holds the whole stack. src/scenes/dom.ts reads the same query. */
-@media (max-width: 900px), (max-height: 600px) {
+@media (max-width: 900px), (max-height: 640px) {
   .stack { --full: calc(100svh - 116px); --open: calc(100svh - 172px); }
-  .band, .plane { --a: 0px; --H: 56px; }
+  .band, .plane { --a: 0px; --H: 56px; --below: 60px; }
+  #install { --below: 0px; }
   .band { bottom: auto; }
   .band b { font-size: 22px; }
   .band.last { --H: 60px; bottom: 0; }
@@ -163,22 +167,56 @@ header.band nav a:hover, header.band nav a[aria-current] { text-decoration: unde
 @media (max-width: 900px) {
   .need, .site-end .next { grid-template-columns: 1fr; }
 }
-@media (max-width: 900px) and (max-height: 500px), (max-height: 500px) {
+@media (max-height: 500px) {
   .sheet-bands a { flex-basis: 44px; flex-direction: row; align-items: center; justify-content: space-between; padding-block: 0; }
   .sheet-bands b { font-size: 24px; }
   .sheet-bands [aria-current="true"] b { align-self: center; border-width: 3px; padding-bottom: 2px; }
+}
+@media (max-width: 360px) {
+  .brand { gap: 8px; }
+  .brand b { font-size: 17px; }
+  header.band .lang { margin-right: 84px; }
+  main .band:not(.last) h2 a { padding-right: calc(var(--pad) + 82px); }
+  .band:not(.last) h2 span { font-size: 12px; }
 }
 @media (max-width: 560px) {
   .cmd { flex-direction: column; align-items: stretch; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; animation-duration: 0.01ms !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+/* A very small window (a page enlarged four times): nothing but the current band stays. */
+@media (max-height: 340px) {
+  .band.last { bottom: auto; }
+  .plane { --below: 0px; }
+}
+/* The visitor's own colours: what a ground said alone, a line says it. The drawings keep theirs. */
 @media (forced-colors: active) {
   .band, .plane { border-top: 1px solid; }
+  .btn, .seg, .way, .layers li, .calm i, .base { border: 1px solid; }
+  .calm i::after, .tile i, .cmd::before, .thread li::before { background: CanvasText; }
+  .band::after, .cmd.did::after, .score .ok::after { background: Highlight; }
+  [role="radio"][aria-checked="true"], .calm[aria-checked="true"] i { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
+  .calm[aria-checked="true"] i::after { background: HighlightText; }
+  .win, .wall, .still, .cam, .tier, .tl, .mini, .look, .show { forced-color-adjust: none; }
 }
+/* On paper: every word, no stage, no machinery. It wins over the components' own rules, which load after this file. */
 @media print {
+  *, *::before, *::after { transition: none !important; animation: none !important; } /* else the paper catches a fade at its start */
+  [data-tone] { --c: #fff !important; --t: var(--ink) !important; }
+  .flat { display: block !important; }
+  .all7 { display: grid !important; }
+  .stack { --open: auto !important; --full: auto !important; }
   .band, .stage { position: static !important; }
-  .pill { display: none !important; }
+  .plane { min-height: 0 !important; overflow: visible !important; }
+  .skip, .pill, .lang, .copy, .btn, .acts, #app-name, #app-text, .screen, .score, .view, .show7, .line7, .tiers, .act, .seg, .way, .tl, .space, .calm, .sounds, .hero .desk, .still, .jump, .giant, .relief { display: none !important; }
+  .hero, .test, .work, .seven, .zoom, .stage, .safe, .head, .land { display: block !important; height: auto !important; min-height: 0 !important; }
+  .cue { grid-area: auto !important; opacity: 1 !important; padding: 8px 0 !important; }
+  .run code { color: inherit !important; }
+  .out .layers li { transform: none !important; opacity: 1 !important; }
+  .hero h1, .head h1, .big, .says h3, .cue h3, .work h3, .vow h3, .land h3, .inst h3, .ask h3 { font-size: 26pt !important; margin: 0 !important; }
+  .says > *, .facts > div, .steps li, .cue { min-height: 0 !important; break-inside: avoid !important; }
+  .land .txt { margin: 0 !important; }
+  details::details-content { content-visibility: visible !important; height: auto !important; }
 }

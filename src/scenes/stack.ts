@@ -62,6 +62,7 @@ export function mountStack(words: { copied: string; selected: string }, signal: 
     setTimeout(() => { root.scrollBehavior = ""; }, 120);
   }, { signal });
   addEventListener("resize", () => { if (!compact() && sheet.open) sheet.close(); }, { signal });
+  addEventListener("pagehide", () => sheet.close(), { signal }); // Back must not show the page under an open Menu
 
   $$<HTMLButtonElement>("[data-copy]", stack).forEach((b) => {
     const label = b.textContent;
@@ -72,7 +73,7 @@ export function mountStack(words: { copied: string; selected: string }, signal: 
         b.textContent = words.copied;
       } catch {
         // No clipboard here: select the command so the visitor's own copy key works.
-        const code = $(".cmd code", command?.parentElement ?? $("#install"));
+        const code = command?.querySelector("code") ?? $("#install .cmd code");
         code.scrollIntoView({ block: "center" });
         getSelection()?.selectAllChildren(code);
         b.textContent = words.selected;

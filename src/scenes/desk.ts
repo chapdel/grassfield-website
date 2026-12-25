@@ -1,9 +1,8 @@
 import { art } from "@/draw/art";
-import { icon, sizes, tileHtml, windowHtml, type App, type Words } from "@/draw/windows";
+import { icon, layouts, sizes, tileHtml, windowHtml, type App, type Layout as Zone, type Words } from "@/draw/windows";
 import type { Phase } from "@/lib/product";
 import { $, $$, calm, clamp, el, px, sprout } from "./dom";
 
-type Zone = "left" | "right" | "quarter" | "fill";
 /** Where a layout puts a window: x, y, width, height as fractions of the room. */
 const zones: Record<Zone, [number, number, number, number]> = { left: [0, 0, 0.5, 1], right: [0.5, 0, 0.5, 1], quarter: [0, 0, 0.5, 0.5], fill: [0, 0, 1, 1] };
 const zoneNames = Object.keys(zones) as Zone[];
@@ -13,15 +12,6 @@ export type Win = { app: App; el: HTMLElement; min: boolean; before?: [number, n
 export type Did = "open" | "fold" | "move" | "pick" | "look" | Zone;
 
 let ids = 0;
-let shift = false;
-/** Shift held slows a fold ten times, as in the product. */
-const watchShift = (signal: AbortSignal) => {
-  const read = (e: KeyboardEvent) => { shift = e.shiftKey; };
-  addEventListener("keydown", read, { capture: true, signal });
-  addEventListener("keyup", read, { capture: true, signal });
-  addEventListener("blur", () => { shift = false; }, { signal });
-};
-
 /** Sets a tile's line: its length counts the windows (25, 50, 70 % of the icon), pale when all are minimized. */
 export function count(tile: HTMLElement, t: Words, windows: number, min = 0) {
   tile.style.setProperty("--w", `${[0, 25, 50, 70][Math.min(windows, 3)]}%`);
@@ -39,10 +29,11 @@ export class Desk {
   readonly dock: HTMLElement;
   private z = 10;
   private ghost?: HTMLElement;
+  /** Ends the open layout menu, if there is one. */
+  private endMenu: () => void = () => {};
   private readonly full: boolean;
 
   constructor(readonly root: HTMLElement, private t: Words, apps: App[], private place: (d: Desk, w: number, h: number) => [number, number], private signal: AbortSignal) {
-    watchShift(signal);
     this.full = root.classList.contains("full");
     root.classList.add("live");
     this.dock = el(`<div class="dock" role="group" aria-label="${t.dock}">${apps.map((a) => tileHtml(a, t)).join("")}</div>`);
@@ -56,8 +47,8 @@ export class Desk {
     root.addEventListener("dblclick", (e) => { const k = file(e)?.dataset.kind; if (k && k !== "dir" && k !== "doc") this.open("preview"); }, { signal });
     root.addEventListener("keydown", (e) => {
       const f = file(e);
-      if (e.key === " " && f) { e.preventDefault(); this.pick(f); this.look(); }
-      if (e.key === "Escape") { this.clear(); this.overview(false); }
+      if (e.key === " " && f) { e.preventDefault(); if (!e.repeat) { this.pick(f); this.look(); } }
+      if (e.key === "Escape") this.escape();
     }, { signal });
     root.addEventListener("keyup", (e) => { if (e.key === " " && file(e)) e.preventDefault(); }, { signal });
   }
@@ -111,11 +102,13 @@ export class Desk {
     const [close, minimize, zoom] = $$<HTMLButtonElement>(".cap button", e) as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement];
     close.onclick = () => this.close(w);
     minimize.onclick = () => this.fold(w);
-    zoom.onclick = () => this.layouts(w, zoom);
+    zoom.onclick = (ev) => this.layouts(w, zoom, ev.detail ? "click" : "key");
     let rest: ReturnType<typeof setTimeout>;
-    zoom.onpointerenter = (ev) => { if (ev.pointerType === "mouse") rest = setTimeout(() => { if (!this.root.querySelector(".lay")) this.layouts(w, zoom); }, 450); };
+    zoom.onpointerenter = (ev) => { if (ev.pointerType === "mouse") rest = setTimeout(() => { if (!this.root.querySelector(".lay")) this.layouts(w, zoom, "rest"); }, 450); };
     zoom.onpointerleave = () => clearTimeout(rest);
     e.addEventListener("pointerdown", () => { this.overview(false); this.front(w); });
+    e.addEventListener("focusin", () => this.front(w)); // the keyboard never works under another window
+    e.addEventListener("keydown", (ev) => this.nudge(w, ev));
     this.drag(w, $(".bar", e));
     if (!quiet) { this.growFromTile(w); sprout(e); }
     this.did("open", app);
@@ -145,12 +138,27 @@ export class Desk {
     ];
   }
 
+  /** The arrows move a window from its capsule. This page only: in the product, the keyboard places windows. */
+  private nudge(w: Win, e: KeyboardEvent) {
+    const [x, y] = { ArrowLeft: [-32, 0], ArrowRight: [32, 0], ArrowUp: [0, -32], ArrowDown: [0, 32] }[e.key] ?? [];
+    if (x === undefined || y === undefined || !(e.target as Element).closest(".cap")) return;
+    e.preventDefault();
+    this.endMenu();
+    px(w.el, { left: clamp(w.el.offsetLeft + x, 0, Math.max(0, this.root.clientWidth - w.el.offsetWidth)), top: clamp(w.el.offsetTop + y, 0, this.dock.offsetTop - 60) });
+    this.did("move", w.app);
+  }
+
+  /** A window that goes away gives the keyboard to its icon. */
+  private handOver(w: Win) {
+    this.endMenu();
+    if (w.el.contains(document.activeElement)) (this.tile(w.app) ?? this.dock.querySelector<HTMLElement>(".tile"))?.focus({ preventScroll: true });
+  }
+
   fold(w: Win) {
     if (w.min) return;
     w.min = true;
-    const slow = shift && !calm();
+    this.handOver(w);
     const a = w.el.animate(calm() ? [{ opacity: 1 }, { opacity: 0 }] : this.foldFrames(w), { duration: calm() ? 100 : 550, fill: "forwards" });
-    if (slow) a.playbackRate = 0.1;
     a.onfinish = () => {
       if (!w.min) return;
       w.el.style.display = "none";
@@ -170,12 +178,12 @@ export class Desk {
     w.el.getAnimations().forEach((a) => a.cancel());
     this.front(w);
     this.sync();
-    const a = w.el.animate(calm() ? [{ opacity: 1 }, { opacity: 0 }] : this.foldFrames(w), { duration: calm() ? 100 : 450, direction: "reverse" });
-    if (shift && !calm()) a.playbackRate = 0.1;
+    w.el.animate(calm() ? [{ opacity: 1 }, { opacity: 0 }] : this.foldFrames(w), { duration: calm() ? 100 : 450, direction: "reverse" });
     this.did("open", w.app);
   }
 
   close(w: Win) {
+    this.handOver(w);
     this.wins = this.wins.filter((x) => x !== w);
     this.sync();
     const next = this.top();
@@ -185,7 +193,7 @@ export class Desk {
 
   private drag(w: Win, bar: HTMLElement) {
     bar.onpointerdown = (down) => {
-      if ((down.target as Element).closest("button") || this.root.classList.contains("ov")) return;
+      if (down.button || (down.target as Element).closest("button") || this.root.classList.contains("ov")) return;
       const box = this.root.getBoundingClientRect();
       let dx = down.clientX - w.el.offsetLeft;
       const dy = down.clientY - w.el.offsetTop;
@@ -243,11 +251,15 @@ export class Desk {
     this.did(zone, w.app);
   }
 
-  private layouts(w: Win, button: HTMLElement) {
-    const old = this.root.querySelector(".lay");
-    if (old) { old.remove(); return; }
-    const inset = ([x, y, W, h]: number[]) => `${3 + y! * 26}px ${3 + (1 - x! - W!) * 38}px ${3 + (1 - y! - h!) * 26}px ${3 + x! * 38}px`;
-    const menu = el(`<div class="lay mist" role="group" aria-label="${this.t.layout}">${zoneNames.map((z) => `<button type="button" data-zone="${z}" aria-label="${this.t.layouts[z]}" title="${this.t.layouts[z]}" style="--in:${inset(zones[z])}"></button>`).join("")}</div>`);
+  /** The menu of layouts under the Zoom sign, opened by a click, the keyboard, or by resting on the sign. */
+  private layouts(w: Win, button: HTMLElement, by: "click" | "key" | "rest") {
+    const old = this.root.querySelector<HTMLElement>(".lay");
+    if (old) {
+      if (old.dataset.by === "rest") old.dataset.by = "click"; // it opened under the pointer: this click keeps it
+      else this.endMenu();
+      return;
+    }
+    const menu = el(`<div class="lay mist" data-by="${by}" role="group" aria-label="${this.t.layout}">${zoneNames.map((z) => `<button type="button" data-zone="${z}" aria-label="${this.t.layouts[z]}" title="${this.t.layouts[z]}" style="--in:${layouts[z]}"></button>`).join("")}</div>`);
     const a = button.getBoundingClientRect();
     const b = this.root.getBoundingClientRect();
     this.root.append(menu);
@@ -255,19 +267,22 @@ export class Desk {
     menu.style.transformOrigin = "30px 0";
     sprout(menu);
     const outside = new AbortController();
-    this.signal.addEventListener("abort", () => outside.abort());
-    addEventListener("pointerdown", (e) => {
-      if (menu.contains(e.target as Node) || button.contains(e.target as Node)) return;
+    this.endMenu = () => {
+      if (menu.contains(document.activeElement)) button.focus({ preventScroll: true });
       menu.remove();
       outside.abort();
-    }, { capture: true, signal: outside.signal });
+      this.endMenu = () => {};
+    };
+    addEventListener("pointerdown", (e) => {
+      if (!menu.contains(e.target as Node) && !button.contains(e.target as Node)) this.endMenu();
+    }, { capture: true, signal: AbortSignal.any([outside.signal, this.signal]) });
     menu.onclick = (e) => {
       const zone = (e.target as HTMLElement).dataset.zone as Zone | undefined;
       if (!zone) return;
       this.put(w, zone);
-      menu.remove();
-      outside.abort();
+      this.endMenu();
     };
+    if (by === "key") $("button", menu).focus({ preventScroll: true });
   }
 
   pick(file: HTMLElement) {
@@ -277,7 +292,16 @@ export class Desk {
     this.did("pick", file.dataset.file!);
   }
 
-  clear() { $$(".panel, .look, .lay", this.root).forEach((e) => e.remove()); }
+  clear() {
+    this.endMenu();
+    $$(".panel, .look", this.root).forEach((e) => e.remove());
+  }
+
+  /** Esc closes what is on top first, then Overview. */
+  escape() {
+    if (this.root.querySelector(".panel, .look, .lay")) this.clear();
+    else this.overview(false);
+  }
 
   /** Glance: the file shows itself, without opening. */
   look() {
@@ -302,12 +326,13 @@ export class Desk {
   overview(on: boolean) {
     if (!this.full || on === this.root.classList.contains("ov")) return;
     this.root.classList.toggle("ov", on);
+    this.wins.forEach(({ el: e }) => { e.style.transform = ""; e.style.transition = ""; }); // also those put away since
+    if (!on) return;
     const shown = this.wins.filter((w) => !w.min);
     const top = 140;
     const room = this.root.clientHeight - top - 96;
     const each = (this.root.clientWidth - 80) / shown.length;
     shown.forEach(({ el: e }, i) => {
-      if (!on) { e.style.transform = ""; e.style.transition = ""; return; }
       const [w, h] = [e.offsetWidth, e.offsetHeight];
       const s = Math.min((each - 28) / w, room / h, 1);
       e.style.transformOrigin = "0 0";
@@ -318,6 +343,11 @@ export class Desk {
 
   /** After a resize every window is still reachable. */
   keepInside() {
-    this.wins.forEach(({ el: e }) => { e.style.left = `${clamp(e.offsetLeft, 0, Math.max(0, this.root.clientWidth - e.offsetWidth))}px`; });
+    const [W, bottom] = [this.root.clientWidth, this.dock.offsetTop - 60];
+    this.wins.forEach(({ app, el: e }) => {
+      const at = (side: "left" | "top" | "width") => parseFloat(e.style[side]); // a window put away has no box to read
+      const width = Math.min(at("width"), Math.max(this.size(app)[0], W * 0.5));
+      px(e, { width, left: clamp(at("left"), 0, Math.max(0, W - width)), top: clamp(at("top"), 0, Math.max(0, bottom)) });
+    });
   }
 }

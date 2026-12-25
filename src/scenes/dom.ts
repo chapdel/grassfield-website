@@ -17,11 +17,14 @@ export const px = (e: HTMLElement, box: Partial<Record<"left" | "top" | "width" 
   for (const [k, v] of Object.entries(box)) e.style.setProperty(k, `${v}px`);
 };
 
+/** Writes a text only when it changes, so a live region says nothing at load. */
+export const say = (e: HTMLElement, text: string) => { if (e.textContent !== text) e.textContent = text; };
+
 /** Reduce Motion: every movement becomes a fade of at most 100 ms, or nothing. */
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** One band at a time and a Menu: phones and short windows. The same query is in globals.css. */
-export const compact = () => matchMedia("(max-width: 900px), (max-height: 600px)").matches;
+export const compact = () => matchMedia("(max-width: 900px), (max-height: 640px)").matches;
 
 export const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 

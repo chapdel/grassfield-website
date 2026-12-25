@@ -7,6 +7,7 @@ const config: NextConfig = {
   images: { unoptimized: true },
   reactStrictMode: true,
   poweredByHeader: false,
+  experimental: { globalNotFound: true }, // two root layouts: src/app/global-not-found.tsx is the whole 404 page
 };
 
 export default config;

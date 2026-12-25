@@ -1,6 +1,7 @@
 import type { Dict } from "@/i18n";
 import { sizes, windowHtml, type App } from "@/draw/windows";
-import { $, $$, calm, el, px, sprout } from "./dom";
+import { $, $$, calm, el, px, say, sprout } from "./dom";
+import { onWidth } from "./hero";
 
 // Plateaus, the seven apps on one line, Calm and Glance.
 export function mountDay(d: Dict["desk"], t: Dict["home"]["day"], signal: AbortSignal) {
@@ -21,8 +22,8 @@ export function mountDay(d: Dict["desk"], t: Dict["home"]["day"], signal: AbortS
     if (i === current) return;
     current = i;
     const app = apps[i]!;
-    name.textContent = d.apps[app];
-    text.textContent = t.seven[app];
+    say(name, d.apps[app]);
+    say(text, t.seven[app]);
     line.forEach((k, j) => { k.style.setProperty("--w", j === i ? "70%" : "0%"); k.setAttribute("aria-pressed", String(j === i)); });
     const W = box.parentElement!.clientWidth;
     const win = el(windowHtml(app as App, d, `s${i}`, "on"));
@@ -39,6 +40,7 @@ export function mountDay(d: Dict["desk"], t: Dict["home"]["day"], signal: AbortS
     k.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(i); }, { signal });
   });
   show(0, true);
+  onWidth(() => { const same = current; current = -1; show(same, true); }, signal);
 
   const toggle = (e: Element, state: string) => {
     const on = e.getAttribute(state) !== "true";

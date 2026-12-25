@@ -1,6 +1,6 @@
 import type { Dict } from "@/i18n";
 import { icon, type App } from "@/draw/windows";
-import { $, $$, calm, clamp, compact, el, px, sprout, whenSeen } from "./dom";
+import { $, $$, calm, clamp, compact, el, px, say, sprout, whenSeen } from "./dom";
 import { Desk } from "./desk";
 import { onWidth } from "./hero";
 
@@ -50,8 +50,8 @@ export function mountGestures(d: Dict["desk"], t: Dict["home"]["gestures"], sign
     const end = at === goals.length;
     const own = done.filter((x) => x === "ok").length;
     clearTimeout(timer);
-    question.textContent = !end ? t.tasks[at]![0]! : own === goals.length ? t.endAll : own > 2 ? `${own} ${t.endMost}` : t.endSome;
-    hint.textContent = end ? t.endHint : at ? "" : t.nobody;
+    say(question, !end ? t.tasks[at]![0]! : own === goals.length ? t.endAll : own > 2 ? `${own} ${t.endMost}` : t.endSome);
+    say(hint, end ? t.endHint : at ? "" : t.nobody);
     show.textContent = end ? t.again : t.show;
     more.hidden = !end;
     segments.forEach((s, i) => { s.className = done[i] ?? ""; });
@@ -90,6 +90,8 @@ export function mountGestures(d: Dict["desk"], t: Dict["home"]["gestures"], sign
   };
   $("#see-all").addEventListener("click", () => { desk.clear(); desk.overview(!root.classList.contains("ov")); }, { signal });
   $("#find").addEventListener("click", () => { desk.clear(); desk.overview(false); find(); }, { signal });
+  // Esc works from the buttons above the desktop too.
+  $(".ask").addEventListener("keydown", (e) => { if (e.key === "Escape") desk.escape(); }, { signal });
   root.addEventListener("pointerdown", (e) => {
     if (!(e.target as Element).closest(".panel, .look, .key")) $$(".panel, .look", root).forEach((x) => x.remove());
   }, { signal });
@@ -97,7 +99,8 @@ export function mountGestures(d: Dict["desk"], t: Dict["home"]["gestures"], sign
   seed();
   ask();
   clearTimeout(timer!); // the first hint waits until the visitor is here
-  whenSeen($("#try"), 0.7, ask, signal);
+  whenSeen($(".ask"), 0.9, ask, signal);
+  question.parentElement!.setAttribute("aria-live", "polite"); // from now on: what is written at load is not news
   onWidth(() => desk.keepInside(), signal);
   signal.addEventListener("abort", () => clearTimeout(timer));
 }

@@ -1,5 +1,5 @@
 // Content Security Policy for the static export, run after `next build`. Each page may run only its own inline scripts
-// (the theme script, the root's language pick, Next's payload), allowed by hash, and script files from this origin.
+// (the root's language pick, Next's payload), allowed by hash, and script files from this origin.
 // The policy goes in a <meta> at the top of each page, so any static host and the tests' server apply it.
 // frame-ancestors is ignored in a <meta>: public/_headers sends it as a header (Cloudflare static assets).
 import { createHash } from "node:crypto";
@@ -17,7 +17,7 @@ function policy(hashes) {
     "default-src 'self'",
     `script-src 'self' ${hashes.join(" ")}`,
     "style-src 'self' 'unsafe-inline'", // React's style attributes
-    "img-src 'self' data:", // the paper grain is an SVG data URI in the CSS; the contour map is /contours.svg
+    "img-src 'self' data:", // data: the Mist's grain, and the camera's blurred wallpaper
     "font-src 'self'",
     "media-src 'self'",
     "connect-src 'self'",
