@@ -69,6 +69,8 @@ Cloudflare, static files only: the Workers project `website` serves `out/` as st
   year's cache for `/_next/static/`. `public/_redirects`: the addresses of pages that are gone.
 - The Content Security Policy is a `<meta>` that `scripts/csp.mjs` writes into each page: scripts from this origin plus the
   page's own inline scripts by hash. A new origin (fonts, analytics, a video host) needs a line in its `policy()`.
+- The fork `chapdel/grassfield-website` is built by Vercel instead (`vercel.json`: the static export and the headers of
+  `public/_headers`; change both together). Its `main` answers on `grassfield-website.vercel.app`.
 - By hand: `npx wrangler deploy` from a checkout, with `CLOUDFLARE_ACCOUNT_ID` set and a logged-in wrangler.
 - Setup, once (owner): Workers & Pages › `website` › Settings › Domains & Routes for `grassfield.site` and
   `www.grassfield.site`, and Builds for the repository `grassfieldhq/website`, branch `main`.
