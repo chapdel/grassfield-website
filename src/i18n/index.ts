@@ -5,17 +5,8 @@ export const locales = ["fr", "en"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "fr";
 
-type Widen<T> = T extends string
-  ? string
-  : T extends (...args: infer A) => infer R
-    ? (...args: A) => R
-    : T extends readonly (infer U)[]
-      ? Widen<U>[]
-      : T extends object
-        ? { [K in keyof T]: Widen<T[K]> }
-        : T;
-
-export type Dict = Widen<typeof fr>;
+/** fr.ts is the source; en.ts must have its shape. */
+export type Dict = typeof fr;
 
 const dicts: Record<Locale, Dict> = { fr, en };
 

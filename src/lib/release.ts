@@ -15,11 +15,10 @@ export const release = {
   // The stable channel is empty while the release is a prerelease: the script refuses `--channel stable`.
   channel: "beta" as "stable" | "beta",
   arch: "x86_64",
-  omarchyMin: "4.0.6",
-  omarchyTested: "4.0.6",
-  // What Omarchy 4.0.6 ships, the stack the release was tested on.
-  tested: { hyprland: "0.56.2", quickshell: "0.3.2.r7", qt: "6.12" },
-  hyprland: "0.56",
+  // Grassfield's login screen needs greetd, which Omarchy 4.6 brings (ADR-0071 A-13). From 4.0.6 the script offers
+  // Omarchy's own update first, and stops without changing anything if greetd is still not there.
+  omarchyMin: "4.6",
+  omarchyFrom: "4.0.6",
   host,
   publish: {
     date: published.date, // ISO date of this version on the beta channel (the first beta, 1.0.0-rc2: 2026-11-04)
@@ -50,16 +49,16 @@ export const release = {
   },
   // The script's own way back (ADR-0043 e): themes, packages, the [grassfield] section, the key, the session choice.
   uninstall: "bash grassfield-install.sh --uninstall",
-  // What the script installs: three packages by name, the login and boot themes unless --without-login-themes, and
-  // grassfield-desktop's own Grassfield dependencies.
+  // What the script installs: four packages by name and the Grassfield packages they depend on.
   packages: [
     { name: "grassfield-desktop", role: "installed" },
     { name: "grassfield-compositor", role: "installed" },
     { name: "grassfield-store", role: "installed" },
-    { name: "grassfield-login-themes", role: "optional" },
+    { name: "grassfield-login-themes", role: "installed" },
     { name: "grassfield-icons", role: "dependency" },
     { name: "grassfield-wallpapers", role: "dependency" },
     { name: "grassfield-keyring", role: "dependency" },
+    { name: "grassfield-hold", role: "dependency" },
   ],
 } as const;
 

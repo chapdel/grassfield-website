@@ -1,61 +1,39 @@
 import type { Dict, Locale } from "@/i18n";
-import { slot } from "@/lib/shots";
-import { Dot } from "./Dot";
-import { Clock } from "./Clock";
-import { Mask } from "./Mask";
-import { Shot } from "./Shot";
-import { Wallpaper } from "./Wallpaper";
-import s from "./Security.module.css";
+import { stills } from "@/draw/stills";
+import { groupedFingerprint, release } from "@/lib/release";
+import { Page, Says, Still } from "./parts";
+import type { Plateau } from "./Stack";
 
-export function Security({ t, locale, lang }: { t: Dict["security"]; locale: string; lang: Locale }) {
-  const lock = slot(lang, "lock"); // the real lock screen when the capture set has one, else the drawn one
-  return (
-    <section className="chapter stage" id="security" aria-labelledby="security-title">
-      <div className={`wrap ${s.grid}`}>
-        {lock ? (
-          <div className="reveal">
-            <Shot scene={lock.scene} mode="dark" sizes="(max-width: 900px) calc(100vw - 44px), 620px" />
+export function Security({ t, lang }: { t: Dict; lang: Locale }) {
+  const { security: p, desk: d } = t;
+  const plateaus: Plateau[] = [
+    { id: "lock", ...p.lock, tone: "surface", body: <Says rows={p.lock.rows} /> },
+    { id: "ask", ...p.ask, tone: "lichen", body: <><Still html={stills.ask(d)} /><Says rows={p.ask.rows} /></> },
+    {
+      id: "signed", ...p.signed, tone: "lake",
+      body: (
+        <>
+          <div className="list print">
+            <h3>{t.download.check.keyTitle}</h3>
+            <p className="hash">{groupedFingerprint(release.key.fingerprint)}</p>
           </div>
-        ) : (
-        <div className="display reveal">
-          <div className={`screen ${s.lock}`} role="img" aria-label={t.label}>
-            <Wallpaper className={`wp ${s.blur}`} />
-            <div className={s.date}>
-              <Clock variant="date" locale={locale} placeholder="" />
-            </div>
-            <div className={s.time}>
-              <Clock variant="time" locale={locale} placeholder="9:41" />
-            </div>
-            <div className={s.user}>
-              <span className={s.av}>G</span>
-              <span>Grassfield</span>
-              <span className={s.pw}>{t.password}</span>
-            </div>
+          <Says rows={p.signed.rows} />
+        </>
+      ),
+    },
+    {
+      id: "network", ...p.network, tone: "forest",
+      body: (
+        <>
+          <h3 className="big">{p.network.heading}</h3>
+          <p>{p.network.body}</p>
+          <div className="list">
+            <dl>{p.network.hosts.map(([host, why]) => <div key={host}><dt>{host}</dt><dd>{why}</dd></div>)}</dl>
           </div>
-        </div>
-        )}
-        <div>
-          <p className="eyebrow">{t.eyebrow}</p>
-          <h2 className="h-1" id="security-title" style={{ marginTop: 14 }}>
-            {t.title[0]}
-            <br />
-            <Dot>{t.title[1]}</Dot>
-          </h2>
-          <ul className={s.facts}>
-            {t.facts.map((f) => (
-              <li key={f.title}>
-                <span className={s.ic}>
-                  <Mask name={f.icon} />
-                </span>
-                <div>
-                  <b>{f.title}</b>
-                  <span>{f.body}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
-  );
+        </>
+      ),
+    },
+    { id: "limits", ...p.limits, tone: "terre", body: <Says rows={p.limits.rows} /> },
+  ];
+  return <Page t={t} lang={lang} path="security" h1={p.h1} lead={p.lead} plateaus={plateaus} visual={<Still html={stills.lock(d)} />} />;
 }

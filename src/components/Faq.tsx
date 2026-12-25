@@ -1,46 +1,38 @@
-import type { Dict } from "@/i18n";
-import { Dot } from "./Dot";
-import s from "./Faq.module.css";
+import type { Dict, Locale } from "@/i18n";
+import { Page } from "./parts";
+import { Rich } from "./Rich";
+import type { Tone } from "./Stack";
 
-// Native <details>: keyboard and screen-reader support without script. FAQPage structured data for search engines.
-export function Faq({ t, limit, all, head = true }: { t: Dict["faq"]; limit?: number; all?: { href: string; label: string }; head?: boolean }) {
-  const items = limit ? t.items.slice(0, limit) : t.items;
-  const jsonLd = {
+const tones: Tone[] = ["surface", "lichen", "lake"];
+const ids = ["before", "daily", "project"];
+
+export function Faq({ t, lang }: { t: Dict; lang: Locale }) {
+  const p = t.faq;
+  // Structured data for search engines, in the page itself.
+  const data = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: items.map((it) => ({ "@type": "Question", name: it.q, acceptedAnswer: { "@type": "Answer", text: it.a } })),
+    mainEntity: p.groups.flatMap((g) => g.items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a!.replaceAll("`", "") } }))),
   };
   return (
-    <section className="chapter" id="faq" aria-labelledby={head ? "faq-title" : undefined}>
-      <div className={`wrap ${s.grid}`}>
-        <div className="chapter-head">
-          {head && (
-            <>
-              <p className="eyebrow">{t.eyebrow}</p>
-              <h2 className="h-1" id="faq-title">
-                <Dot>{t.title}</Dot>
-              </h2>
-            </>
-          )}
-          {all && (
-            <a className="btn btn-link" href={all.href}>
-              {all.label}
-            </a>
-          )}
-        </div>
-        <div className={s.list}>
-          {items.map((it, i) => (
-            <details key={it.q} className={s.item} id={`faq-${i}`}>
-              <summary>
-                <span>{it.q}</span>
-                <i aria-hidden="true" />
-              </summary>
-              <p>{it.a}</p>
-            </details>
-          ))}
-        </div>
-      </div>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-    </section>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replaceAll("<", "\\u003c") }} />
+      <Page
+        t={t} lang={lang} path="faq" h1={p.h1} lead={p.lead} visual={<svg className="giant" aria-hidden="true"><use href="#mark" /></svg>}
+        plateaus={p.groups.map((g, i) => ({
+          id: ids[i]!, title: g.title, note: g.note, tone: tones[i]!,
+          body: (
+            <div className="qa">
+              {g.items.map(([q, a]) => (
+                <details key={q}>
+                  <summary>{q}</summary>
+                  <p><Rich>{a!}</Rich></p>
+                </details>
+              ))}
+            </div>
+          ),
+        }))}
+      />
+    </>
   );
 }
