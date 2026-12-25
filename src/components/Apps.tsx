@@ -1,32 +1,65 @@
 import type { Dict, Locale } from "@/i18n";
+import { stills } from "@/draw/stills";
 import { icon, windowHtml } from "@/draw/windows";
 import { Drawn } from "./Drawn";
 import { Facts, Page, Still } from "./parts";
 import { Rich } from "./Rich";
 import type { Plateau, Tone } from "./Stack";
 
-const tones = { files: "surface", memos: "lichen", preview: "lake", activity: "forest", screenshot: "terre", settings: "surface", store: "green" } satisfies Record<string, Tone>;
-const order = Object.keys(tones) as (keyof typeof tones)[];
+type Name = keyof Dict["apps"]["list"];
+
+// Each app is drawn doing what its sentence says. `wide` runs under the words, `flip` puts the drawing first, `edge` runs to the side of the page.
+const looks: Record<Name, { tone: Tone; form?: "wide" | "flip" | "edge"; draw: (d: Dict["desk"]) => string }> = {
+  files: { tone: "surface", draw: stills.glance },
+  memos: { tone: "lichen", form: "wide", draw: stills.papers },
+  preview: { tone: "lake", form: "flip", draw: stills.pdf },
+  activity: { tone: "forest", draw: (d) => windowHtml("activity", d, "a-activity", "on") },
+  screenshot: { tone: "terre", form: "edge", draw: (d) => windowHtml("screenshot", d, "a-shot", "on") },
+  settings: { tone: "surface", form: "flip", draw: (d) => windowHtml("settings", d, "a-settings", "on") },
+  store: { tone: "green", draw: (d) => windowHtml("store", d, "a-store", "on") },
+};
+const order = Object.keys(looks) as Name[];
 
 export function Apps({ t, lang }: { t: Dict; lang: Locale }) {
   const { apps: p, desk: d } = t;
   const plateaus = order.map((app): Plateau => {
     const a = p.list[app];
+    const { tone, form = "", draw } = looks[app];
     return {
-      id: app, title: d.apps[app], note: a.note, tone: tones[app],
+      id: app, title: d.apps[app], note: a.note, tone,
       body: (
         <>
-          <div className="app">
-            <div>
+          <div className={`app ${form} app-${app}`}>
+            <div className="words">
               <h3 className="big">{a.say}</h3>
               {a.not && <p className="not"><b>{p.not}</b> <Rich>{a.not}</Rich></p>}
             </div>
-            <Still className="show" html={windowHtml(app, d, `a-${app}`, "on")} />
+            <Still className="show" html={draw(d)} />
           </div>
           <Facts rows={a.facts} />
         </>
       ),
     };
+  });
+  // The two apps the desktop installs from their own projects. They draw their own windows, so none is drawn here.
+  plateaus.push({
+    id: "with", title: p.with.title, note: p.with.note, tone: "lichen",
+    body: (
+      <>
+        <h3 className="big">{p.with.say}</h3>
+        <div className="pair">
+          {p.with.list.map((a) => (
+            <section key={a.id}>
+              <img src={`/icons/apps/${a.id}.svg`} alt="" width="96" height="96" loading="lazy" />
+              <h4>{a.name}</h4>
+              <p className="does">{a.does}</p>
+              <ul>{a.facts.map((f) => <li key={f}>{f}</li>)}</ul>
+            </section>
+          ))}
+        </div>
+        <p className="foot">{p.with.not}</p>
+      </>
+    ),
   });
   return (
     <Page

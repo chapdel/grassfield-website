@@ -23,10 +23,9 @@ export const release = {
   publish: {
     date: published.date, // ISO date of this version on the beta channel (the first beta, 1.0.0-rc2: 2026-11-04)
     script,
-    checksumUrl: `${script}.sha256`,
     // ADR-0043 IN8: the script's SHA-256 is also published here, a copy independent of the package server. It MUST
     // change with every new render of the script (`just render-install` in grassfield: the template, repository.conf
-    // and VERSION are its inputs); check it against the live .sha256 above before each release of this site.
+    // and VERSION are its inputs); check it against the live `<script>.sha256` before each release of this site.
     sha256: "eda7ef2123b3b6fa27b832c3b1471d655c4c5de6477953d7044b745fc4095131",
     // ADR-0043 IN3 (owner decision): both forms, unranked, the one-liner first and the download-check-run form below it;
     // the page says what each protects against.
@@ -37,13 +36,11 @@ export const release = {
       "sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh",
     ],
     // The script's --help, in its order of use; each one is described in the dictionaries (download.options).
-    options: ["--dry-run", "--session grassfield|omarchy", "--without-login-themes", "--no-snapshot", "--yes", "--uninstall"],
-    sessionCmd: "grassfield-login set grassfield",
+    options: ["--dry-run", "--session grassfield|omarchy", "--without-login-themes", "--no-snapshot", "--channel beta|stable", "--yes", "--uninstall", "--help"],
     log: "~/.local/state/grassfield/install.log",
   },
   key: {
     fingerprint: "E4921A382C349308BAA50D2F44C31B5D862EBEFA",
-    uid: "Grassfield Packages <packages@grassfield.site>",
     file: `${base}/grassfield-signing-key.asc`,
     keyserver: "keys.openpgp.org",
   },
@@ -59,6 +56,8 @@ export const release = {
     { name: "grassfield-wallpapers", role: "dependency" },
     { name: "grassfield-keyring", role: "dependency" },
     { name: "grassfield-hold", role: "dependency" },
+    { name: "grassfield-sanaga", role: "dependency" },
+    { name: "grassfield-notes", role: "dependency" },
   ],
 } as const;
 

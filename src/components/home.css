@@ -9,7 +9,7 @@
 .hero > p { font-size: clamp(17px, 1.4vw, 21px); line-height: 1.45; max-width: 36em; margin-top: clamp(14px, 2.6svh, 28px); }
 
 /* Gestures: a test, not a tour. */
-.test { height: var(--open); min-height: 500px; display: flex; flex-direction: column; }
+.test { height: var(--open); min-height: 450px; display: flex; flex-direction: column; }
 .ask { display: flex; align-items: center; justify-content: space-between; gap: 12px 32px; padding: clamp(12px, 2.2svh, 22px) var(--pad); }
 .ask h3 { font-size: clamp(30px, min(4.3vw, 7.4svh), 70px); line-height: 1.02; letter-spacing: -0.03em; }
 .ask p { min-height: 1.5em; margin-top: 4px; }
@@ -19,7 +19,7 @@
 .score i::after { content: ""; position: absolute; inset: 0; background: var(--green); transform: scaleX(0); transform-origin: 0 0; transition: transform 0.45s var(--enter); }
 .score .ok::after { transform: none; }
 .score .aid::after { transform: none; background: repeating-linear-gradient(90deg, var(--green) 0 8px, transparent 8px 14px); }
-.screen { position: relative; flex: 1; overflow: hidden; background: #62a672; }
+.screen { position: relative; flex: 1; overflow: clip; background: #62a672; }
 .veil { position: absolute; inset: 0; background: rgb(232 241 230 / 0.55); backdrop-filter: blur(28px) saturate(1.15); -webkit-backdrop-filter: blur(28px) saturate(1.15); opacity: 0; pointer-events: none !important; transition: opacity 0.22s var(--std); z-index: 1; }
 .ov .veil { opacity: 1; }
 .ov .win { cursor: pointer; }
@@ -40,17 +40,21 @@
 .look img { width: 120px; }
 .ghost { position: absolute; z-index: 5; border-radius: 16.7px; background: rgb(232 241 230 / 0.5); box-shadow: inset 0 0 0 3px var(--green); opacity: 0; transition: opacity 0.12s, left 0.2s var(--enter), top 0.2s var(--enter), width 0.2s var(--enter); pointer-events: none !important; }
 .lay { position: absolute; border-radius: 12px; padding: 10px; display: grid; grid-template-columns: repeat(4, 44px); gap: 8px; z-index: 980; }
-.lay button { height: 32px; border-radius: 6px; position: relative; box-shadow: inset 0 0 0 1.4px var(--text); }
-.lay button::after { content: ""; position: absolute; background: var(--green); border-radius: 3px; inset: var(--in); }
+.lay span { display: block; }
+.lay :is(button, span) { height: 32px; border-radius: 6px; position: relative; box-shadow: inset 0 0 0 1.4px var(--text); }
+.lay :is(button, span)::after { content: ""; position: absolute; background: var(--green); border-radius: 3px; inset: var(--in); }
 .lay button:hover { background: rgb(39 114 63 / 0.2); }
 .key { position: absolute; left: 50%; bottom: 92px; translate: -50% 0; z-index: 970; background: var(--surface); color: var(--ink); border-radius: 9px; min-height: 44px; width: min(260px, 60%); box-shadow: 0 3px 0 rgb(12 26 21 / 0.35), var(--shadow); font-weight: 600; }
 
 /* Form: one camera, from a sign to the whole desktop. */
 .zoom { height: calc(var(--open) + 380svh); }
-.stage { position: sticky; top: calc(var(--a) + var(--H)); height: var(--full); min-height: 420px; display: flex; flex-direction: column; }
-.view { flex: 1; position: relative; overflow: hidden; background: var(--window); }
+.stage { position: sticky; top: calc(var(--a) + var(--H)); height: var(--full); display: flex; flex-direction: column; }
+.view { flex: 1; position: relative; overflow: clip; background: var(--window); }
 .cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; color: #fff; --ic: 54px; }
 .cam .win { transition: none; }
+.cam .lay { opacity: 0; transform: scale(0.85); transform-origin: 30px 0; transition: opacity 0.12s, transform 0.35s var(--sprout); }
+.cam .lay.on { opacity: 1; transform: none; }
+
 /* The mist inside the camera is blurred once, not at every frame. */
 .frost::before { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .bk { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: -2; }
@@ -58,8 +62,8 @@
 .bk canvas + canvas { visibility: hidden; }
 [data-m="light"] .bk canvas + canvas { visibility: visible; }
 .cues { display: grid; flex: none; padding: clamp(14px, 2.6svh, 28px) var(--pad); min-height: clamp(120px, 20svh, 168px); align-items: center; }
-.cue { grid-area: 1/1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px var(--pad); align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.22s, visibility 0s 0.22s; }
-.cue.on { opacity: 1; visibility: visible; transition: opacity 0.22s; }
+.cue { grid-area: 1/1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px var(--pad); align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.22s; }
+.cue.on { opacity: 1; pointer-events: auto; }
 .cue h3 { font-size: clamp(34px, min(5vw, 9svh), 84px); line-height: 0.96; letter-spacing: -0.032em; }
 .cue p { font-size: clamp(16px, 1.3vw, 20px); max-width: 32em; }
 .seg, .way { display: inline-flex; margin-top: 10px; background: rgb(12 26 21 / 0.1); border-radius: 9px; padding: 3px; }
@@ -73,7 +77,6 @@
 .tier { --back: translateY(calc(var(--d) * -44px)) scaleX(calc(1 - var(--d) * 0.05)); display: block; position: absolute; left: 0; right: 0; bottom: -2px; top: 88px; text-align: left; border-radius: 16.7px 16.7px 0 0; transition: transform 0.45s var(--enter); transform-origin: 50% 0; transform: var(--back); z-index: calc(9 - var(--d)); background: var(--plate); color: var(--ink); overflow: hidden; box-shadow: 0 -6px 24px -8px rgb(0 0 0 / 0.35); }
 .tier[aria-pressed="false"]:hover { transform: translateY(-12px) var(--back); }
 .tier b { position: absolute; left: 0; top: 0; font: 500 21px/1 var(--display); padding: 11px 20px; }
-.tier kbd { position: absolute; right: 20px; top: 14px; font: 500 13px/1.2 var(--font); border: 0; }
 .tier .mini { position: absolute; inset: 46px 20px 0; display: grid; grid-template-columns: var(--gc); gap: 16px; pointer-events: none; }
 .mini > span { display: block; border-radius: 12px 12px 0 0; background: var(--window); overflow: hidden; box-shadow: 0 0 0 1px rgb(23 60 43 / 0.14), 0 8px 18px -8px rgb(0 0 0 / 0.4); font-size: 15px; line-height: 23px; padding: 14px 18px; white-space: pre-line; }
 .mini > span.art { padding: 0; }
@@ -92,6 +95,11 @@
 .line7 .tip { display: none; }
 .line7 .tile img { transition: transform 0.35s var(--sprout); transform-origin: 50% 100%; }
 .line7 [aria-pressed="false"] img { transform: scale(0.82); }
+
+/* What the scenes say one thing at a time, said at once: on paper and without JavaScript (globals.css, [lang]/layout.tsx). */
+.flat { display: none; }
+.all7 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 22px var(--pad); padding: 4px var(--pad) 30px; }
+.all7 dt { font: 500 24px/1.2 var(--display); letter-spacing: -0.02em; margin-bottom: 4px; }
 
 /* A statement at the left, its proof at the right. Inner pages use it too. */
 .says { background: var(--c); position: relative; z-index: 2; }
@@ -136,7 +144,7 @@
 .says .more b { font: 500 clamp(26px, 3vw, 46px)/1.05 var(--display); letter-spacing: -0.026em; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
 .says .more:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 
-/* No risk: what the script lays down, layer by layer. */
+/* Reversible: what the script lays down, layer by layer. */
 .safe { min-height: var(--open); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; }
 .vow { padding: clamp(16px, 3.4svh, 56px) var(--pad); align-self: center; }
 .vow h3 { font-size: clamp(46px, min(7.4vw, 12.4svh), 128px); line-height: 0.9; letter-spacing: -0.036em; }
@@ -154,7 +162,7 @@
 
 /* Place: every sound is a relief on the line. */
 #origin { display: flex; flex-direction: column; }
-.land { flex: 1; position: relative; min-height: 340px; border-bottom: 3px solid; overflow: hidden; }
+.land { flex: 1; position: relative; min-height: 340px; border-bottom: 3px solid; overflow: clip; }
 .land .txt { position: relative; padding: clamp(20px, 4.4svh, 48px) var(--pad); margin-left: 39%; }
 .land h3 { font-size: clamp(38px, min(5.6vw, 10.5svh), 96px); line-height: 0.93; letter-spacing: -0.034em; }
 .land p { font-size: clamp(17px, 1.3vw, 20px); max-width: 32em; margin-top: 16px; }
@@ -167,17 +175,17 @@
 .sounds button { font: 500 clamp(34px, 4.45vw, 82px)/1.12 var(--display); letter-spacing: -0.03em; transition: color 0.12s; }
 .sounds button:hover, .sounds .play { color: var(--gold); transition: none; }
 
-@media (max-width: 900px), (max-height: 600px) {
+@media (max-width: 900px), (max-height: 640px) {
   .hero { min-height: 440px; padding-top: 22px; }
-  .hero h1 { font-size: min(17.4vw, 140px, 22svh); line-height: 0.86; }
+  .hero h1 { font-size: min((100vw - 2 * var(--pad)) * 0.19, 140px, 22svh); line-height: 0.86; }
   :lang(en) .hero > p { margin-top: 22px; }
-  .hero .desk { --ic: min(10.6vw, 72px); }
-  .hero .dock { gap: 0; justify-content: space-between; padding-inline: var(--pad); }
   .zoom { height: calc(var(--full) + 260svh); }
-  .test { min-height: 600px; }
   .cues { min-height: 216px; }
 }
 @media (max-width: 900px) {
+  .hero .desk { --ic: min(10.6vw, 72px); }
+  .hero .dock { gap: 0; justify-content: space-between; padding-inline: var(--pad); }
+  .test { min-height: 600px; }
   .ask { flex-direction: column; align-items: flex-start; }
   .ask h3 { font-size: clamp(30px, 8.6vw, 52px); }
   .act { width: 100%; flex-wrap: wrap; }
@@ -202,20 +210,28 @@
   .giant { height: 34%; }
   .relief { height: 40%; }
   .sounds { display: grid; grid-template-columns: 1fr 1fr; justify-items: start; }
-  .tier kbd { display: none; }
 }
 @media (max-width: 560px) {
   .tier .mini { grid-template-columns: 1fr; }
   .tier .mini > span:nth-child(n + 2) { display: none; }
   .base { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
-@media (max-width: 900px) and (min-height: 601px) {
+@media (max-width: 900px) and (min-height: 641px) {
   .hero h1 .sm { display: inline; }
 }
 /* A phone lying down: the camera beside its words. */
-@media (max-height: 600px) {
-  .stage { flex-direction: row; min-height: 0; }
+@media (max-height: 640px) and (min-width: 661px) {
+  .stage { flex-direction: row; }
   .cues { width: 44%; min-height: 0; padding-left: 24px; }
   .cue { grid-template-columns: 1fr; gap: 6px; }
   .cue h3 { font-size: clamp(26px, 9svh, 44px); }
+}
+/* Too small for a camera (a page enlarged twice or more): the desktop once, then every sentence. The keyboard and the test
+   keep their room. src/scenes/camera.ts reads the stage's position. */
+@media (max-height: 480px) and (max-width: 660px), (max-height: 330px) {
+  .zoom { height: auto; }
+  .stage { position: static; height: auto; display: block; }
+  .view { height: 240px; }
+  .cues { width: auto; padding-inline: var(--pad); gap: 26px; }
+  .cue { grid-area: auto; opacity: 1; pointer-events: auto; }
 }

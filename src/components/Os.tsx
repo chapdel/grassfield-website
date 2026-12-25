@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Dict, Locale } from "@/i18n";
-import { Page, Says } from "./parts";
+import { Facts, Page, Says } from "./parts";
 import type { Plateau } from "./Stack";
 
 export function Os({ t, lang }: { t: Dict; lang: Locale }) {
@@ -8,7 +8,7 @@ export function Os({ t, lang }: { t: Dict; lang: Locale }) {
   const plateaus: Plateau[] = [
     { id: "now", ...p.now, tone: "surface", body: <Says rows={p.now.rows} /> },
     { id: "decided", ...p.decided, tone: "lichen", body: <Says rows={p.decided.rows} /> },
-    { id: "open", ...p.open, tone: "lake", body: <Says rows={p.open.rows} /> },
+    { id: "open", ...p.open, tone: "lake", body: <Facts rows={p.open.rows} tall /> },
   ];
   const floors = [["Grassfield OS", p.open.title], ["Grassfield", p.now.title], ["Omarchy", ""], ["Arch Linux", ""]];
   return (

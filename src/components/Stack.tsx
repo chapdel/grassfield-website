@@ -15,7 +15,8 @@ const all: PageKey[] = ["download", ...main, "legal"];
 // The stack is a landscape in perspective: thin fields near the horizon, thick ones near the reader. px, before --k.
 function heights(n: number): number[] {
   const mid = n - 2;
-  return [36, ...Array.from({ length: mid }, (_, i) => Math.round(26 + 19 * (i / Math.max(1, mid - 1)) ** 1.25)), 62];
+  const more = mid > 7 ? 12 : 19; // a tall stack leaves less to read
+  return [36, ...Array.from({ length: mid }, (_, i) => Math.round(26 + more * (i / Math.max(1, mid - 1)) ** 1.25)), 62];
 }
 
 /**

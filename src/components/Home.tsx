@@ -41,7 +41,7 @@ export function Home({ t, lang }: { t: Dict; lang: Locale }) {
       body: (
         <div className="test">
           <div className="ask">
-            <div aria-live="polite">
+            <div>
               <h3 id="q">{g.tasks[0]![0]}</h3>
               <p id="hint">{g.still}</p>
             </div>
@@ -115,8 +115,7 @@ export function Home({ t, lang }: { t: Dict; lang: Locale }) {
                   style={{ "--d": i, "--plate": ["var(--mist)", "var(--gold)", "var(--lichen)"][i], "--gc": ["1.5fr 1fr", "1fr 1.6fr", "1fr 1fr"][i] } as CSSProperties}
                 >
                   <b>{name}</b>
-                  <kbd>Super + Alt + {i + 1}</kbd>
-                  <span className="mini">
+                  <span className="mini" aria-hidden="true">
                     {panes.map((text, j) => (text ? <span key={j} className={i === 2 ? "dark" : undefined}>{text}</span> : <Drawn as="span" key={j} className="art" html={art("evening", "ti")} />))}
                   </span>
                 </button>
@@ -129,6 +128,7 @@ export function Home({ t, lang }: { t: Dict; lang: Locale }) {
               <p id="app-text">{day.seven.files}</p>
             </div>
             <div className="show7" id="show7" inert dangerouslySetInnerHTML={{ __html: windowHtml("files", d, "s7", "on") }} />
+            <dl className="flat all7">{line.map((a) => <div key={a}><dt>{d.apps[a]}</dt><dd>{day.seven[a as keyof typeof day.seven]}</dd></div>)}</dl>
             <div className="line7" id="line7" role="group" aria-label={day.sevenLabel} dangerouslySetInnerHTML={{ __html: line.map((a) => tileHtml(a, d)).join("") }} />
           </div>
           <div className="says">
@@ -171,6 +171,7 @@ export function Home({ t, lang }: { t: Dict; lang: Locale }) {
                 <code id="way-command">bash grassfield-install.sh</code>
                 <span id="way-say">{trust.enterSay}</span>
               </p>
+              <p className="run flat"><code>bash grassfield-install.sh --uninstall</code>{trust.leaveSay}</p>
             </div>
             {/* The last thing laid down is on top: the list reads from the top, so it counts down. */}
             <ol className="layers" id="layers" reversed>
@@ -200,7 +201,7 @@ export function Home({ t, lang }: { t: Dict; lang: Locale }) {
             <svg className="relief" id="relief" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path /></svg>
             <div className="txt">
               <h3>{origin.heading}</h3>
-              <p>{origin.body}</p>
+              <p>{origin.body} <span className="acts">{origin.touch}</span></p>
             </div>
           </div>
           <div className="sounds" id="sounds" role="group" aria-label={origin.soundsLabel}>

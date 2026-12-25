@@ -1,7 +1,7 @@
 import type { Dict, Locale } from "@/i18n";
 import { groupedFingerprint, groupedHash, release } from "@/lib/release";
 import { Command } from "./Install";
-import { Page, Says } from "./parts";
+import { Facts, Page } from "./parts";
 import { Rich } from "./Rich";
 import type { Plateau } from "./Stack";
 
@@ -12,7 +12,7 @@ export function Download({ t, lang }: { t: Dict; lang: Locale }) {
   const date = new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(publish.date));
 
   const plateaus: Plateau[] = [
-    { id: "before", ...p.before, tone: "surface", body: <Says rows={p.before.rows} /> },
+    { id: "before", ...p.before, tone: "surface", body: <Facts rows={p.before.rows} tall /> },
     {
       id: "during", ...p.during, tone: "lichen",
       body: (
@@ -35,9 +35,8 @@ export function Download({ t, lang }: { t: Dict; lang: Locale }) {
           <h3 className="big">{p.check.heading}</h3>
           <p>{p.check.body}</p>
           <div className="lines">
-            <pre><code>{publish.checked.join("\n")}</code></pre>
             <div className="cmd">
-              <span />
+              <code>{publish.checked.join("\n")}</code>
               <button type="button" className="btn" data-copy={publish.checked.join("\n")}>{p.copy}</button>
             </div>
           </div>
@@ -75,7 +74,7 @@ export function Download({ t, lang }: { t: Dict; lang: Locale }) {
       id: "after", ...p.after, tone: "terre",
       body: (
         <>
-          <Says rows={p.after.rows} />
+          <Facts rows={p.after.rows} />
           <div id="uninstall">
             <h3 className="big">{p.after.leaveTitle}</h3>
             <p>{p.after.leave}</p>
@@ -94,6 +93,7 @@ export function Download({ t, lang }: { t: Dict; lang: Locale }) {
   return (
     <Page
       t={t} lang={lang} path="download" h1={p.h1} lead={p.lead} plateaus={plateaus}
+      install={<div className="inst"><h3>{t.site.install.ready}</h3><Command command={publish.oneLine} copy={p.copy} /></div>}
       visual={
         <>
           <Command command={publish.oneLine} copy={p.copy} />

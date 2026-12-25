@@ -1,6 +1,6 @@
 import type { Dict, Locale } from "@/i18n";
 import { stills } from "@/draw/stills";
-import { Page, Says, Still } from "./parts";
+import { Facts, Page, Says, Split, Still } from "./parts";
 import { Rich } from "./Rich";
 import type { Plateau } from "./Stack";
 
@@ -14,12 +14,12 @@ export function Desktop({ t, lang }: { t: Dict; lang: Locale }) {
         <>
           <Still className="docks" html={stills.docks(p.dock.forms)} />
           <p className="foot">{p.dock.formsNote}</p>
-          <Says rows={p.dock.rows} />
+          <Facts rows={p.dock.rows} />
         </>
       ),
     },
-    { id: "places", ...p.places, tone: "lake", body: <><Still html={stills.overview(d)} /><Says rows={p.places.rows} /></> },
-    { id: "search", ...p.search, tone: "forest", body: <><Still html={stills.search(d)} /><Says rows={p.search.rows} /></> },
+    { id: "places", ...p.places, tone: "lake", body: <Split html={stills.overview(d)} rows={p.places.rows} /> },
+    { id: "search", ...p.search, tone: "forest", body: <><Still html={stills.search(d)} /><Facts rows={p.search.rows} /></> },
     { id: "calm", ...p.calm, tone: "terre", body: <><Still className="still duo" html={stills.calm(d)} /><Says rows={p.calm.rows} /></> },
     {
       id: "hands", ...p.hands, tone: "surface",
@@ -35,6 +35,7 @@ export function Desktop({ t, lang }: { t: Dict; lang: Locale }) {
               </section>
             ))}
           </div>
+          <p className="foot">{p.hands.all}</p>
           <Says rows={p.hands.rows} />
         </>
       ),

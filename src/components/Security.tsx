@@ -1,14 +1,14 @@
 import type { Dict, Locale } from "@/i18n";
 import { stills } from "@/draw/stills";
 import { groupedFingerprint, release } from "@/lib/release";
-import { Page, Says, Still } from "./parts";
+import { Facts, Page, Says, Split, Still } from "./parts";
 import type { Plateau } from "./Stack";
 
 export function Security({ t, lang }: { t: Dict; lang: Locale }) {
   const { security: p, desk: d } = t;
   const plateaus: Plateau[] = [
     { id: "lock", ...p.lock, tone: "surface", body: <Says rows={p.lock.rows} /> },
-    { id: "ask", ...p.ask, tone: "lichen", body: <><Still html={stills.ask(d)} /><Says rows={p.ask.rows} /></> },
+    { id: "ask", ...p.ask, tone: "lichen", body: <Split html={stills.ask(d)} rows={p.ask.rows} /> },
     {
       id: "signed", ...p.signed, tone: "lake",
       body: (
@@ -17,7 +17,7 @@ export function Security({ t, lang }: { t: Dict; lang: Locale }) {
             <h3>{t.download.check.keyTitle}</h3>
             <p className="hash">{groupedFingerprint(release.key.fingerprint)}</p>
           </div>
-          <Says rows={p.signed.rows} />
+          <Facts rows={p.signed.rows} />
         </>
       ),
     },
